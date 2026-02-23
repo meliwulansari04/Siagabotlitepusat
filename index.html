@@ -1,0 +1,2609 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SIAGATEPAT - Command Center Petugas V5.5</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --accent-cyan: #0891b2;
+            --accent-emerald: #059669;
+            --accent-rose: #e11d48;
+            --accent-amber: #d97706;
+            --accent-violet: #7c3aed;
+            --accent-blue: #2563eb;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border-color: #e2e8f0;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        }
+        
+        * { box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Space Grotesk', sans-serif; 
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #f0fdf4 100%);
+            color: var(--text-primary);
+            overflow: hidden;
+            min-height: 100vh;
+        }
+        
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(0,0,0,0.03); border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(8, 145, 178, 0.3); border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(8, 145, 178, 0.5); }
+
+        .glass-panel { 
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+        }
+        .glass-card:hover {
+            border-color: rgba(8, 145, 178, 0.3);
+            box-shadow: 0 10px 25px -5px rgba(8, 145, 178, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .nav-item { 
+            transition: all 0.2s ease;
+            position: relative;
+            border-radius: 12px;
+        }
+        .nav-item.active { 
+            background: linear-gradient(135deg, rgba(8, 145, 178, 0.15) 0%, rgba(5, 150, 105, 0.1) 100%);
+            color: var(--accent-cyan); 
+            border: 1px solid rgba(8, 145, 178, 0.2);
+        }
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 60%;
+            background: linear-gradient(180deg, var(--accent-cyan), var(--accent-emerald));
+            border-radius: 0 4px 4px 0;
+        }
+        .nav-item:hover:not(.active) { 
+            background: rgba(0,0,0,0.03); 
+            color: var(--text-primary); 
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(226, 232, 240, 0.8);
+            padding: 8px 16px;
+            padding-bottom: max(8px, env(safe-area-inset-bottom));
+            z-index: 100;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
+        }
+        
+        .bottom-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 12px;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            min-width: 60px;
+        }
+        
+        .bottom-nav-item:hover {
+            background: rgba(8, 145, 178, 0.08);
+        }
+        
+        .bottom-nav-item.active {
+            background: linear-gradient(135deg, rgba(8, 145, 178, 0.15) 0%, rgba(5, 150, 105, 0.1) 100%);
+        }
+        
+        .bottom-nav-item.active .nav-icon {
+            color: var(--accent-cyan);
+            transform: scale(1.1);
+        }
+        
+        .bottom-nav-item.active .nav-label {
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+        
+        .bottom-nav-item .nav-icon {
+            font-size: 20px;
+            color: var(--text-muted);
+            transition: all 0.2s ease;
+        }
+        
+        .bottom-nav-item .nav-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .bottom-nav-item .nav-badge {
+            position: absolute;
+            top: 2px;
+            right: 8px;
+            min-width: 18px;
+            height: 18px;
+            background: linear-gradient(135deg, var(--accent-rose), #f43f5e);
+            color: white;
+            font-size: 9px;
+            font-weight: 700;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 4px;
+            animation: pulse-badge 2s infinite;
+        }
+        
+        @keyframes pulse-badge {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .sos-pulse { 
+            animation: sos-pulse 1.5s ease-in-out infinite; 
+        }
+        @keyframes sos-pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.5); }
+            50% { box-shadow: 0 0 0 15px rgba(225, 29, 72, 0); }
+        }
+
+        #officerMap { 
+            height: 100%; 
+            width: 100%; 
+            border-radius: 16px;
+        }
+        
+        .leaflet-container { background: #e0f2fe; }
+        
+        .custom-marker { display: flex; align-items: center; justify-content: center; }
+        
+        .marker-pulse { animation: marker-pulse 2s ease-in-out infinite; }
+        @keyframes marker-pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.3); opacity: 0.7; }
+        }
+
+        [x-cloak] { display: none !important; }
+
+        .avatar-circle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #0891b2 0%, #059669 100%);
+            color: white;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-cyan) !important;
+            box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.15);
+        }
+
+        .input-field {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        .input-field::placeholder {
+            color: var(--text-muted);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0891b2 0%, #059669 100%);
+            color: white;
+            font-weight: 700;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(8, 145, 178, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(8, 145, 178, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            color: white;
+            font-weight: 700;
+            box-shadow: 0 4px 15px rgba(5, 150, 105, 0.3);
+        }
+        .btn-success:hover {
+            box-shadow: 0 8px 25px rgba(5, 150, 105, 0.4);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+            color: white;
+            font-weight: 700;
+            box-shadow: 0 4px 15px rgba(225, 29, 72, 0.3);
+        }
+        .btn-danger:hover {
+            box-shadow: 0 8px 25px rgba(225, 29, 72, 0.4);
+        }
+
+        .status-badge {
+            font-size: 10px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        .status-pending { 
+            background: rgba(225, 29, 72, 0.1); 
+            color: #be123c; 
+            border: 1px solid rgba(225, 29, 72, 0.2);
+        }
+        .status-sedang-diantar { 
+            background: rgba(124, 58, 237, 0.1); 
+            color: #6d28d9; 
+            border: 1px solid rgba(124, 58, 237, 0.2);
+        }
+        .status-sudah-sampai { 
+            background: rgba(5, 150, 105, 0.1); 
+            color: #047857; 
+            border: 1px solid rgba(5, 150, 105, 0.2);
+        }
+
+        .stock-bar {
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(0,0,0,0.06);
+            overflow: hidden;
+        }
+        .stock-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.4s ease;
+        }
+
+        .modal-overlay {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(8px);
+        }
+
+        .stat-card {
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(8, 145, 178, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up { animation: fadeInUp 0.4s ease forwards; }
+
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .animate-slide-in { animation: slideInRight 0.3s ease forwards; }
+
+        @keyframes zoomIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-zoom-in { animation: zoomIn 0.3s ease forwards; }
+
+        .login-bg {
+            background: 
+                radial-gradient(ellipse at top left, rgba(8, 145, 178, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at bottom right, rgba(5, 150, 105, 0.1) 0%, transparent 50%),
+                linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #f0fdf4 100%);
+        }
+
+        .tab-btn {
+            position: relative;
+            padding: 12px 20px;
+            font-weight: 600;
+            font-size: 12px;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+            border-radius: 10px;
+        }
+        .tab-btn:hover { 
+            color: var(--text-secondary); 
+            background: rgba(0, 0, 0, 0.03); 
+        }
+        .tab-btn.active { 
+            color: var(--accent-cyan); 
+            background: rgba(8, 145, 178, 0.1);
+        }
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-emerald));
+            border-radius: 3px;
+        }
+
+        .action-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .action-btn:hover { transform: scale(1.15); }
+
+        .date-group-header {
+            background: linear-gradient(90deg, rgba(8, 145, 178, 0.08) 0%, rgba(8, 145, 178, 0.03) 50%, rgba(8, 145, 178, 0.08) 100%);
+            border-left: 3px solid var(--accent-cyan);
+        }
+        .date-group-header.today {
+            background: linear-gradient(90deg, rgba(5, 150, 105, 0.12) 0%, rgba(5, 150, 105, 0.05) 50%, rgba(5, 150, 105, 0.12) 100%);
+            border-left: 3px solid var(--accent-emerald);
+        }
+        .date-group-header.yesterday {
+            background: linear-gradient(90deg, rgba(217, 119, 6, 0.12) 0%, rgba(217, 119, 6, 0.05) 50%, rgba(217, 119, 6, 0.12) 100%);
+            border-left: 3px solid var(--accent-amber);
+        }
+
+        .report-card {
+            border-left: 3px solid transparent;
+            transition: all 0.25s ease;
+            background: white;
+        }
+        .report-card:hover {
+            background: rgba(8, 145, 178, 0.03);
+            border-left-color: var(--accent-cyan);
+        }
+        .report-card.pending { border-left-color: var(--accent-rose); }
+        .report-card.processed { border-left-color: var(--accent-emerald); }
+
+        .time-badge {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(0, 0, 0, 0.04);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .section-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(8, 145, 178, 0.15), transparent);
+        }
+
+        .quick-stat {
+            background: white;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 16px;
+            padding: 16px;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-md);
+        }
+        .quick-stat:hover {
+            border-color: rgba(8, 145, 178, 0.3);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .quick-stat.sos-active {
+            background: linear-gradient(135deg, rgba(225, 29, 72, 0.05) 0%, white 100%);
+            border-color: rgba(225, 29, 72, 0.2);
+        }
+
+        /* Floating particles background */
+        .bg-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(8, 145, 178, 0.2);
+            border-radius: 50%;
+            animation: float-particle 15s infinite ease-in-out;
+        }
+        
+        @keyframes float-particle {
+            0%, 100% { transform: translateY(0) translateX(0); opacity: 0.3; }
+            25% { transform: translateY(-30px) translateX(10px); opacity: 0.6; }
+            50% { transform: translateY(-60px) translateX(-10px); opacity: 0.3; }
+            75% { transform: translateY(-30px) translateX(5px); opacity: 0.6; }
+        }
+
+        /* Sidebar hidden on mobile */
+        @media (max-width: 1023px) {
+            .sidebar {
+                display: none;
+            }
+        }
+
+        /* Main content padding for bottom nav on mobile */
+        @media (max-width: 1023px) {
+            .main-content {
+                padding-bottom: 80px;
+            }
+        }
+
+        .map-container {
+            position: relative;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+        }
+    </style>
+</head>
+<body class="h-screen overflow-hidden flex" x-data="officerApp()" x-init="init()">
+
+    <!-- Background Particles -->
+    <div class="bg-particles" aria-hidden="true">
+        <template x-for="i in 20" :key="i">
+            <div class="particle" :style="{
+                left: Math.random() * 100 + '%',
+                top: Math.random() * 100 + '%',
+                animationDelay: Math.random() * 15 + 's',
+                animationDuration: (10 + Math.random() * 10) + 's'
+            }"></div>
+        </template>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div class="fixed top-5 right-5 z-[10000] flex flex-col gap-3 pointer-events-none">
+        <template x-for="toast in toasts" :key="toast.id">
+            <div class="pointer-events-auto glass-card px-5 py-4 rounded-xl flex items-center gap-4 shadow-2xl min-w-[320px] animate-slide-in"
+                 :class="{
+                     'border-l-4 border-l-emerald-500': toast.type === 'success',
+                     'border-l-4 border-l-rose-500': toast.type === 'error',
+                     'border-l-4 border-l-cyan-500': toast.type === 'info',
+                     'border-l-4 border-l-amber-500': toast.type === 'warning'
+                 }">
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center"
+                     :class="{
+                         'bg-emerald-100 text-emerald-600': toast.type === 'success',
+                         'bg-rose-100 text-rose-600': toast.type === 'error',
+                         'bg-cyan-100 text-cyan-600': toast.type === 'info',
+                         'bg-amber-100 text-amber-600': toast.type === 'warning'
+                     }">
+                    <i :class="{
+                        'fa-solid fa-check': toast.type === 'success',
+                        'fa-solid fa-xmark': toast.type === 'error',
+                        'fa-solid fa-info': toast.type === 'info',
+                        'fa-solid fa-exclamation': toast.type === 'warning'
+                    }"></i>
+                </div>
+                <div class="flex-1">
+                    <h4 class="text-sm font-bold text-slate-800" x-text="toast.title"></h4>
+                    <p class="text-xs text-slate-500 mt-0.5" x-text="toast.message"></p>
+                </div>
+                <button @click="removeToast(toast.id)" class="text-slate-400 hover:text-slate-600 transition">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                </button>
+            </div>
+        </template>
+    </div>
+
+    <!-- LOGIN SCREEN -->
+    <template x-if="!isLoggedIn">
+        <div class="fixed inset-0 z-[9999] login-bg flex items-center justify-center overflow-y-auto py-8">
+            <div class="w-full max-w-md mx-4 animate-fade-in-up">
+                
+                <!-- Logo -->
+                <div class="text-center mb-8">
+                    <div class="w-24 h-24 bg-gradient-to-br from-cyan-500 to-emerald-500 rounded-3xl mx-auto flex items-center justify-center shadow-2xl mb-5" style="box-shadow: 0 20px 40px rgba(8, 145, 178, 0.3);">
+                        <i class="fa-solid fa-shield-halved text-4xl text-white"></i>
+                    </div>
+                    <h1 class="text-4xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-600 to-emerald-600 bg-clip-text text-transparent">SIAGATEPAT</h1>
+                    <p class="text-slate-500 text-xs font-semibold mt-2 uppercase tracking-[0.3em]">Command Center Petugas</p>
+                </div>
+
+                <!-- Login Form -->
+                <div x-show="!registerMode" class="glass-panel rounded-2xl shadow-2xl overflow-hidden animate-fade-in-up">
+                    <div class="p-8">
+                        <h3 class="text-xl font-bold text-center mb-6 text-slate-800">Masuk ke Akun</h3>
+                        
+                        <form @submit.prevent="performLogin" class="space-y-5">
+                            <div>
+                                <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Nama Petugas</label>
+                                <input type="text" x-model="loginForm.name" required
+                                       class="input-field w-full" placeholder="Masukkan nama lengkap">
+                            </div>
+                            
+                            <div>
+                                <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Password</label>
+                                <div class="relative">
+                                    <input :type="showPassword ? 'text' : 'password'" x-model="loginForm.password" required
+                                           class="input-field w-full pr-10" placeholder="Masukkan password">
+                                    <button type="button" @click="showPassword = !showPassword" 
+                                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition">
+                                        <i :class="showPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" 
+                                    :disabled="!loginForm.name || !loginForm.password"
+                                    class="btn-primary w-full py-4 rounded-xl uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed text-sm">
+                                <i class="fa-solid fa-right-to-bracket mr-2"></i> Masuk
+                            </button>
+                        </form>
+                        
+                        <div class="flex items-center gap-4 my-6">
+                            <div class="flex-1 h-px bg-slate-200"></div>
+                            <span class="text-xs text-slate-400 font-semibold">ATAU</span>
+                            <div class="flex-1 h-px bg-slate-200"></div>
+                        </div>
+                        
+                        <button @click="registerMode = true" 
+                                class="w-full py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-semibold uppercase tracking-wider transition border border-slate-200 text-sm">
+                            <i class="fa-solid fa-user-plus mr-2"></i> Daftar Akun Baru
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Register Form -->
+                <div x-show="registerMode" class="glass-panel rounded-2xl shadow-2xl overflow-hidden animate-fade-in-up">
+                    <div class="p-8">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-xl font-bold text-slate-800">Daftar Akun</h3>
+                            <button @click="registerMode = false" 
+                                    class="text-slate-500 hover:text-slate-700 text-sm font-semibold flex items-center gap-1 transition">
+                                <i class="fa-solid fa-arrow-left"></i> Kembali
+                            </button>
+                        </div>
+                        
+                        <form @submit.prevent="performRegister" class="space-y-4">
+                            <div>
+                                <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Nama Petugas <span class="text-rose-500">*</span></label>
+                                <input type="text" x-model="registerForm.name" required
+                                       class="input-field w-full" placeholder="Masukkan nama lengkap">
+                            </div>
+                            
+                            <div>
+                                <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Password <span class="text-rose-500">*</span></label>
+                                <input type="password" x-model="registerForm.password" required
+                                       class="input-field w-full" placeholder="Min. 4 karakter">
+                            </div>
+                            
+                            <div>
+                                <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Konfirmasi Password <span class="text-rose-500">*</span></label>
+                                <input type="password" x-model="registerForm.confirmPassword" required
+                                       class="input-field w-full" placeholder="Ulangi password">
+                            </div>
+                            
+                            <div>
+                                <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">Nomor WA</label>
+                                <input type="tel" x-model="registerForm.phone"
+                                       class="input-field w-full" placeholder="08xxxxxxxxxx">
+                            </div>
+                            
+                            <button type="submit" 
+                                    :disabled="!registerForm.name || !registerForm.password || !registerForm.confirmPassword"
+                                    class="btn-success w-full py-4 rounded-xl uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed text-sm mt-4">
+                                <i class="fa-solid fa-user-check mr-2"></i> Daftar Sekarang
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- MAIN DASHBOARD -->
+    <template x-if="isLoggedIn" x-cloak>
+        <div class="flex w-full h-full relative">
+            
+            <!-- SIDEBAR - Desktop Only -->
+            <aside class="sidebar w-64 glass-panel border-r border-slate-200/50 flex flex-col z-20 shrink-0">
+                <div class="p-5 flex items-center gap-3 border-b border-slate-200/50">
+                    <div class="w-11 h-11 bg-gradient-to-br from-cyan-500 to-emerald-500 rounded-xl flex items-center justify-center shadow-lg">
+                        <i class="fa-solid fa-tower-broadcast text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold tracking-tight text-base text-slate-800">SIAGATEPAT</h2>
+                        <p class="text-[9px] text-slate-400 font-semibold uppercase tracking-widest">Petugas PJ</p>
+                    </div>
+                </div>
+
+                <nav class="flex-1 px-3 py-4 space-y-2 overflow-y-auto custom-scroll">
+                    <button @click="activeTab = 'dashboard'" :class="activeTab === 'dashboard' ? 'nav-item active' : 'text-slate-500 hover:bg-slate-100'" class="w-full flex items-center gap-3 px-4 py-3 font-semibold text-sm transition rounded-xl">
+                        <i class="fa-solid fa-gauge-high w-5 text-center"></i> Dashboard
+                    </button>
+                    <button @click="activeTab = 'operasional'" :class="activeTab === 'operasional' ? 'nav-item active' : 'text-slate-500 hover:bg-slate-100'" class="w-full flex items-center gap-3 px-4 py-3 font-semibold text-sm transition rounded-xl relative">
+                        <i class="fa-solid fa-sitemap w-5 text-center"></i> Operasional
+                        <span x-show="sosCount > 0" class="ml-auto w-5 h-5 bg-rose-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center" x-text="sosCount"></span>
+                    </button>
+                    <button @click="activeTab = 'panduan'" :class="activeTab === 'panduan' ? 'nav-item active' : 'text-slate-500 hover:bg-slate-100'" class="w-full flex items-center gap-3 px-4 py-3 font-semibold text-sm transition rounded-xl">
+                        <i class="fa-solid fa-book-medical w-5 text-center"></i> Panduan
+                    </button>
+                </nav>
+
+                <div class="p-4 border-t border-slate-200/50 bg-slate-50/50">
+                    <div @click="showProfileModal = true" class="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition group mb-3">
+                        <div class="avatar-circle w-10 h-10 rounded-full text-sm font-bold" x-text="profile.name ? profile.name.charAt(0).toUpperCase() : 'P'"></div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-semibold truncate text-slate-800" x-text="profile.name"></p>
+                            <p class="text-[10px] text-cyan-600 uppercase truncate">Petugas PJ</p>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-slate-300 text-xs group-hover:text-slate-500 transition"></i>
+                    </div>
+                    <button @click="logout()" class="w-full py-2.5 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 border border-rose-200">
+                        <i class="fa-solid fa-power-off"></i> Keluar
+                    </button>
+                </div>
+            </aside>
+
+            <!-- MAIN CONTENT -->
+            <main class="flex-1 flex flex-col h-full main-content overflow-hidden">
+                <header class="h-16 glass-panel border-b border-slate-200/50 px-6 flex justify-between items-center shrink-0 z-10">
+                    <div>
+                        <h2 class="text-lg font-bold uppercase tracking-tight text-slate-800" x-text="menuTitles[activeTab]"></h2>
+                        <p class="text-[10px] text-slate-400">Update: <span x-text="lastUpdate"></span></p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="text-right hidden sm:block">
+                            <p class="text-xs font-semibold text-slate-700" x-text="profile.name"></p>
+                            <p class="text-[10px] text-slate-400" x-text="profile.phone || 'No HP belum diisi'"></p>
+                        </div>
+                        <div class="avatar-circle w-10 h-10 rounded-full text-sm font-bold border-2 border-cyan-200" x-text="profile.name ? profile.name.charAt(0).toUpperCase() : 'P'"></div>
+                    </div>
+                </header>
+
+                <div class="flex-1 overflow-y-auto p-6 custom-scroll">
+                    
+                    <!-- DASHBOARD -->
+                    <div x-show="activeTab === 'dashboard'" x-transition class="space-y-6 animate-fade-in-up">
+                        <!-- Quick Stats Row -->
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="quick-stat cursor-pointer" @click="activeTab = 'operasional'; subTab = 'laporan'">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-100 to-cyan-50 flex items-center justify-center border border-cyan-200">
+                                        <i class="fa-solid fa-clipboard-list text-cyan-600 text-lg"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-2xl font-bold text-slate-800" x-text="allReports.length"></p>
+                                        <p class="text-[10px] text-slate-500 uppercase font-semibold">Total Laporan</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="quick-stat sos-active cursor-pointer" :class="sosCount > 0 ? 'sos-pulse' : ''" @click="activeTab = 'operasional'; subTab = 'laporan'">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-100 to-rose-50 flex items-center justify-center border border-rose-200">
+                                        <i class="fa-solid fa-triangle-exclamation text-rose-600 text-lg"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-2xl font-bold text-rose-600" x-text="sosCount"></p>
+                                        <p class="text-[10px] text-rose-500 uppercase font-semibold">SOS Aktif</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="quick-stat cursor-pointer" @click="activeTab = 'operasional'; subTab = 'logistik'">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-100 to-emerald-50 flex items-center justify-center border border-emerald-200">
+                                        <i class="fa-solid fa-boxes-stacked text-emerald-600 text-lg"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-2xl font-bold text-emerald-600" x-text="totalLogisticsStock"></p>
+                                        <p class="text-[10px] text-slate-500 uppercase font-semibold">Total Logistik</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="quick-stat cursor-pointer" @click="activeTab = 'operasional'; subTab = 'posko'">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-100 to-violet-50 flex items-center justify-center border border-violet-200">
+                                        <i class="fa-solid fa-campground text-violet-600 text-lg"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-2xl font-bold text-violet-600" x-text="poskoList.length"></p>
+                                        <p class="text-[10px] text-slate-500 uppercase font-semibold">Posko Aktif</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Map -->
+                        <div x-init="initMapObserver($el)" class="h-[450px] map-container relative">
+                            <div class="absolute inset-0 bg-white rounded-2xl shadow-lg border border-slate-200">
+                                <div id="officerMap" class="w-full h-full rounded-2xl"></div>
+                            </div>
+                            <div class="absolute top-4 left-4 z-[500] glass-panel px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 text-slate-700">
+                                <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                                Live Monitoring
+                            </div>
+                            <div class="absolute bottom-4 right-4 z-[500] flex gap-2">
+                                <button @click="refreshMap()" class="glass-panel px-4 py-2 rounded-xl text-xs font-semibold hover:bg-white transition text-slate-700">
+                                    <i class="fa-solid fa-rotate mr-2"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Quick Access Cards -->
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                            <!-- Recent Reports -->
+                            <div class="glass-card rounded-xl p-5">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="font-semibold text-sm flex items-center gap-2 text-slate-700">
+                                        <i class="fa-solid fa-clock-rotate-left text-cyan-500"></i>
+                                        Laporan Terbaru
+                                    </h3>
+                                    <button @click="activeTab = 'operasional'; subTab = 'laporan'" class="text-xs text-cyan-600 hover:underline font-semibold">Lihat Semua</button>
+                                </div>
+                                <div class="space-y-3">
+                                    <template x-for="report in allReports.slice(0, 3)" :key="report.id">
+                                        <div class="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 cursor-pointer transition"
+                                             @click="openReportDetail(report)">
+                                            <div class="w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold"
+                                                 :class="report.status === 'pending' ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'">
+                                                <span x-text="report.reporterName ? report.reporterName.charAt(0).toUpperCase() : '?'"></span>
+                                            </div>
+                                            <div class="flex-1 min-w-0">
+                                                <p class="text-xs font-semibold truncate text-slate-700" x-text="report.reporterName"></p>
+                                                <p class="text-[10px] text-slate-400" x-text="report.time"></p>
+                                            </div>
+                                            <span class="status-badge text-[9px]"
+                                                  :class="report.status === 'pending' ? 'status-pending' : 'status-sudah-sampai'"
+                                                  x-text="report.status === 'pending' ? 'Pending' : 'Selesai'"></span>
+                                        </div>
+                                    </template>
+                                    <div x-show="allReports.length === 0" class="text-center py-4 text-slate-400 text-xs">
+                                        Belum ada laporan
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Low Stock Alert -->
+                            <div class="glass-card rounded-xl p-5">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="font-semibold text-sm flex items-center gap-2 text-slate-700">
+                                        <i class="fa-solid fa-triangle-exclamation text-amber-500"></i>
+                                        Stok Menipis
+                                    </h3>
+                                    <button @click="activeTab = 'operasional'; subTab = 'logistik'" class="text-xs text-cyan-600 hover:underline font-semibold">Kelola</button>
+                                </div>
+                                <div class="space-y-3">
+                                    <template x-for="log in logistics.filter(l => l.stock < 30).slice(0, 3)" :key="log.id">
+                                        <div class="flex items-center gap-3 p-2 rounded-lg bg-amber-50 border border-amber-100">
+                                            <span class="text-xl" x-text="log.icon"></span>
+                                            <div class="flex-1">
+                                                <p class="text-xs font-semibold text-slate-700" x-text="log.name"></p>
+                                                <div class="stock-bar mt-1">
+                                                    <div class="stock-bar-fill bg-amber-400" :style="'width: ' + Math.min(log.stock / 2, 100) + '%'"></div>
+                                                </div>
+                                            </div>
+                                            <span class="text-xs font-bold text-amber-600" x-text="log.stock"></span>
+                                        </div>
+                                    </template>
+                                    <div x-show="logistics.filter(l => l.stock < 30).length === 0" class="text-center py-4 text-emerald-600 text-xs">
+                                        <i class="fa-solid fa-check-circle mr-1"></i> Semua stok aman
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Posko Capacity -->
+                            <div class="glass-card rounded-xl p-5">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="font-semibold text-sm flex items-center gap-2 text-slate-700">
+                                        <i class="fa-solid fa-users text-violet-500"></i>
+                                        Kapasitas Posko
+                                    </h3>
+                                    <button @click="activeTab = 'operasional'; subTab = 'posko'" class="text-xs text-cyan-600 hover:underline font-semibold">Kelola</button>
+                                </div>
+                                <div class="space-y-3">
+                                    <template x-for="pos in poskoList.slice(0, 3)" :key="pos.id">
+                                        <div class="flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 transition">
+                                            <div class="w-9 h-9 rounded-lg bg-violet-100 flex items-center justify-center">
+                                                <i class="fa-solid fa-campground text-violet-500 text-xs"></i>
+                                            </div>
+                                            <div class="flex-1">
+                                                <p class="text-xs font-semibold truncate text-slate-700" x-text="pos.name"></p>
+                                                <div class="w-full h-1.5 bg-slate-100 rounded-full mt-1 overflow-hidden">
+                                                    <div class="h-full rounded-full"
+                                                         :class="(pos.current / pos.capacity) >= 0.9 ? 'bg-rose-500' : (pos.current / pos.capacity) >= 0.7 ? 'bg-amber-500' : 'bg-emerald-500'"
+                                                         :style="'width: ' + Math.min((pos.current / pos.capacity) * 100, 100) + '%'"></div>
+                                                </div>
+                                            </div>
+                                            <span class="text-xs font-mono text-slate-500" x-text="pos.current + '/' + pos.capacity"></span>
+                                        </div>
+                                    </template>
+                                    <div x-show="poskoList.length === 0" class="text-center py-4 text-slate-400 text-xs">
+                                        Belum ada posko
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- OPERASIONAL -->
+                    <div x-show="activeTab === 'operasional'" x-transition class="space-y-6 animate-fade-in-up">
+                        <!-- Sub Navigation Tabs -->
+                        <div class="glass-panel rounded-xl p-2 flex gap-2 overflow-x-auto">
+                            <button @click="subTab = 'laporan'" :class="subTab === 'laporan' ? 'active' : ''" class="tab-btn flex-1 flex items-center justify-center gap-2 whitespace-nowrap">
+                                <i class="fa-solid fa-clipboard-list"></i> Laporan
+                                <span x-show="sosCount > 0" class="w-5 h-5 bg-rose-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center" x-text="sosCount"></span>
+                            </button>
+                            <button @click="subTab = 'logistik'" :class="subTab === 'logistik' ? 'active' : ''" class="tab-btn flex-1 flex items-center justify-center gap-2 whitespace-nowrap">
+                                <i class="fa-solid fa-boxes-stacked"></i> Logistik
+                                <span x-show="criticalLogisticsCount > 0" class="w-5 h-5 bg-amber-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center" x-text="criticalLogisticsCount"></span>
+                            </button>
+                            <button @click="subTab = 'posko'" :class="subTab === 'posko' ? 'active' : ''" class="tab-btn flex-1 flex items-center justify-center gap-2 whitespace-nowrap">
+                                <i class="fa-solid fa-campground"></i> Posko
+                            </button>
+                        </div>
+
+                        <!-- LAPORAN CONTENT -->
+                        <div x-show="subTab === 'laporan'" x-transition class="space-y-4">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                                <h3 class="text-lg font-bold text-slate-800">Daftar Laporan Evakuasi</h3>
+                                <div class="flex gap-3">
+                                    <select x-model="filterStatus" class="input-field text-xs py-2 px-3">
+                                        <option value="">Semua Status</option>
+                                        <option value="pending">Menunggu</option>
+                                        <option value="processed">Selesai</option>
+                                    </select>
+                                    <button @click="exportReports()" class="btn-success px-4 py-2 rounded-xl text-xs">
+                                        <i class="fa-solid fa-file-csv mr-2"></i> Export
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div x-show="filteredReports.length === 0" class="glass-card p-12 rounded-xl text-center">
+                                <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center text-3xl">
+                                    <i class="fa-solid fa-inbox text-slate-300"></i>
+                                </div>
+                                <h3 class="font-bold text-lg mb-2 text-slate-700">Belum Ada Laporan</h3>
+                                <p class="text-slate-400 text-sm">Laporan dari korban akan muncul di sini</p>
+                            </div>
+                            
+                            <div x-show="filteredReports.length > 0" class="space-y-4">
+                                <template x-for="group in groupedReports" :key="group.dateKey">
+                                    <div class="space-y-2">
+                                        <div class="date-group-header px-4 py-3 rounded-xl"
+                                             :class="{ 'today': group.isToday, 'yesterday': group.isYesterday }">
+                                            <div class="flex items-center justify-between">
+                                                <div class="flex items-center gap-3">
+                                                    <div class="w-9 h-9 rounded-lg flex items-center justify-center"
+                                                         :class="group.isToday ? 'bg-emerald-100' : group.isYesterday ? 'bg-amber-100' : 'bg-cyan-100'">
+                                                        <i class="fa-solid fa-calendar-day text-sm" 
+                                                           :class="group.isToday ? 'text-emerald-600' : group.isYesterday ? 'text-amber-600' : 'text-cyan-600'"></i>
+                                                    </div>
+                                                    <div>
+                                                        <h4 class="font-bold text-sm text-slate-700" x-text="group.label"></h4>
+                                                        <p class="text-[10px] text-slate-400" x-text="group.fullDate"></p>
+                                                    </div>
+                                                </div>
+                                                <div class="flex items-center gap-2">
+                                                    <span class="px-2 py-1 rounded-full text-[10px] font-semibold"
+                                                          :class="group.isToday ? 'bg-emerald-100 text-emerald-600' : group.isYesterday ? 'bg-amber-100 text-amber-600' : 'bg-cyan-100 text-cyan-600'"
+                                                          x-text="group.reports.length + ' laporan'"></span>
+                                                    <span x-show="group.pendingCount > 0" 
+                                                          class="px-2 py-1 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-600"
+                                                          x-text="group.pendingCount + ' pending'"></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="space-y-2 pl-3">
+                                            <template x-for="report in group.reports" :key="report.id">
+                                                <div class="glass-card p-4 rounded-xl report-card cursor-pointer"
+                                                     :class="report.status"
+                                                     @click="openReportDetail(report)">
+                                                    <div class="flex items-center justify-between mb-2">
+                                                        <div class="flex items-center gap-3">
+                                                            <div class="time-badge text-center min-w-[55px]">
+                                                                <i class="fa-solid fa-clock text-[9px] mr-1"></i>
+                                                                <span x-text="report.time"></span>
+                                                            </div>
+                                                            
+                                                            <div class="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-sm"
+                                                                 :class="report.status === 'pending' ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'">
+                                                                <span x-text="report.reporterName ? report.reporterName.charAt(0).toUpperCase() : '?'"></span>
+                                                            </div>
+                                                            <div>
+                                                                <h4 class="font-semibold text-sm text-slate-700" x-text="report.reporterName"></h4>
+                                                                <p class="text-[10px] text-slate-400">
+                                                                    <span class="capitalize" x-text="report.disasterType"></span> - 
+                                                                    <span x-text="report.peopleCount"></span> orang
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        <span class="status-badge"
+                                                              :class="report.status === 'pending' ? 'status-pending' : 'status-sudah-sampai'"
+                                                              x-text="report.status === 'pending' ? 'Menunggu' : 'Selesai'"></span>
+                                                    </div>
+                                                    
+                                                    <div class="flex items-center justify-between text-xs text-slate-400">
+                                                        <span class="flex items-center gap-1">
+                                                            <i class="fa-solid fa-location-dot text-cyan-500"></i>
+                                                            <span x-text="report.coords ? report.coords.substring(0, 22) + '...' : 'GPS tidak tersedia'"></span>
+                                                        </span>
+                                                        <span class="flex items-center gap-1">
+                                                            <i class="fa-solid fa-phone text-emerald-500"></i>
+                                                            <span x-text="report.reporterPhone"></span>
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- LOGISTIK CONTENT -->
+                        <div x-show="subTab === 'logistik'" x-transition class="space-y-4">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <h3 class="text-lg font-bold text-slate-800">Gudang Logistik</h3>
+                                    <p class="text-xs text-slate-400">Total: <span class="text-cyan-600 font-bold" x-text="totalLogisticsStock"></span> unit dari <span x-text="logistics.length"></span> jenis barang</p>
+                                </div>
+                                <button @click="openLogisticForm()" class="btn-primary px-4 py-2 rounded-xl text-xs">
+                                    <i class="fa-solid fa-plus mr-2"></i> Tambah Item
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <template x-for="log in logistics" :key="log.id">
+                                    <div class="glass-card p-5 rounded-xl relative group">
+                                        <div class="absolute top-3 right-3 flex gap-2 z-10 opacity-0 group-hover:opacity-100 transition">
+                                            <button @click.stop="editLogistic(log)" class="action-btn bg-amber-100 text-amber-600 hover:bg-amber-200">
+                                                <i class="fa-solid fa-pen text-xs"></i>
+                                            </button>
+                                            <button @click.stop="deleteLogistic(log.id)" class="action-btn bg-rose-100 text-rose-600 hover:bg-rose-200">
+                                                <i class="fa-solid fa-trash text-xs"></i>
+                                            </button>
+                                        </div>
+
+                                        <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl mb-3 bg-gradient-to-br from-cyan-50 to-emerald-50 border border-cyan-100" x-text="log.icon"></div>
+                                        <h4 class="font-semibold text-sm mb-1 pr-12 text-slate-700" x-text="log.name"></h4>
+                                        <p class="text-[10px] text-slate-400 mb-3" x-text="log.description || 'Persediaan umum'"></p>
+                                        
+                                        <div class="mb-4">
+                                            <div class="flex justify-between text-[10px] mb-1">
+                                                <span class="text-slate-400">Stok</span>
+                                                <span class="font-semibold" :class="log.stock < 20 ? 'text-rose-600' : log.stock < 50 ? 'text-amber-600' : 'text-emerald-600'" x-text="log.stock + ' unit'"></span>
+                                            </div>
+                                            <div class="stock-bar">
+                                                <div class="stock-bar-fill"
+                                                     :class="log.stock < 20 ? 'bg-rose-500' : log.stock < 50 ? 'bg-amber-500' : 'bg-emerald-500'"
+                                                     :style="'width: ' + Math.min(log.stock / 2, 100) + '%'"></div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border border-slate-100">
+                                            <button @click.stop="adjustStock(log.id, -10)" class="w-7 h-7 rounded bg-white flex items-center justify-center hover:bg-rose-100 hover:text-rose-600 transition text-xs border border-slate-200">-10</button>
+                                            <button @click.stop="adjustStock(log.id, -1)" class="w-7 h-7 rounded bg-white flex items-center justify-center hover:bg-rose-100 hover:text-rose-600 transition border border-slate-200">
+                                                <i class="fa-solid fa-minus text-[10px]"></i>
+                                            </button>
+                                            <span class="text-sm font-bold font-mono text-slate-700" x-text="log.stock"></span>
+                                            <button @click.stop="adjustStock(log.id, 1)" class="w-7 h-7 rounded bg-white flex items-center justify-center hover:bg-emerald-100 hover:text-emerald-600 transition border border-slate-200">
+                                                <i class="fa-solid fa-plus text-[10px]"></i>
+                                            </button>
+                                            <button @click.stop="adjustStock(log.id, 10)" class="w-7 h-7 rounded bg-white flex items-center justify-center hover:bg-emerald-100 hover:text-emerald-600 transition text-xs border border-slate-200">+10</button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div x-show="logistics.length === 0" class="glass-card p-12 rounded-xl text-center">
+                                <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center text-3xl">
+                                    <i class="fa-solid fa-box-open text-slate-300"></i>
+                                </div>
+                                <h3 class="font-bold text-lg mb-2 text-slate-700">Gudang Kosong</h3>
+                                <p class="text-slate-400 text-sm">Tambahkan item logistik pertama</p>
+                            </div>
+                        </div>
+
+                        <!-- POSKO CONTENT -->
+                        <div x-show="subTab === 'posko'" x-transition class="space-y-4">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <h3 class="text-lg font-bold text-slate-800">Daftar Posko Pengungsian</h3>
+                                    <p class="text-xs text-slate-400">Total pengungsi: <span class="text-violet-600 font-bold" x-text="totalEvacuees"></span> orang</p>
+                                </div>
+                                <button @click="openPoskoForm()" class="btn-primary px-4 py-2 rounded-xl text-xs">
+                                    <i class="fa-solid fa-plus mr-2"></i> Tambah Posko
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <template x-for="pos in poskoList" :key="pos.id">
+                                    <div class="glass-card rounded-xl relative group overflow-hidden">
+                                        <div class="h-24 bg-gradient-to-br from-violet-100 via-slate-50 to-white relative flex items-center justify-center">
+                                            <div class="absolute top-3 right-3 flex gap-2 z-10 opacity-0 group-hover:opacity-100 transition">
+                                                <button @click.stop="editPosko(pos)" class="action-btn bg-white/80 backdrop-blur text-amber-600 hover:bg-amber-100 border border-slate-200">
+                                                    <i class="fa-solid fa-pen text-xs"></i>
+                                                </button>
+                                                <button @click.stop="deletePosko(pos.id)" class="action-btn bg-white/80 backdrop-blur text-rose-600 hover:bg-rose-100 border border-slate-200">
+                                                    <i class="fa-solid fa-trash text-xs"></i>
+                                                </button>
+                                            </div>
+                                            <div class="w-14 h-14 bg-white rounded-xl flex items-center justify-center border border-violet-200 shadow-sm">
+                                                <i class="fa-solid fa-campground text-2xl text-violet-500"></i>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="p-4">
+                                            <h4 class="font-semibold text-base mb-1 text-slate-800" x-text="pos.name"></h4>
+                                            <p class="text-xs text-slate-400 mb-2">
+                                                <i class="fa-solid fa-location-dot text-violet-400 mr-1"></i>
+                                                <span x-text="pos.address"></span>
+                                            </p>
+                                            
+                                            <div x-show="pos.phone" class="text-xs text-slate-500 mb-3 flex items-center gap-2">
+                                                <i class="fa-solid fa-phone text-cyan-500"></i>
+                                                <span x-text="pos.phone"></span>
+                                            </div>
+                                            
+                                            <div class="flex justify-between text-xs font-semibold text-slate-500 mb-2">
+                                                <span>Pengungsi: <span class="text-slate-800" x-text="pos.current"></span></span>
+                                                <span>Sisa: <span class="text-violet-600" x-text="pos.capacity - pos.current"></span></span>
+                                            </div>
+                                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                                <div class="h-full rounded-full transition-all"
+                                                     :class="(pos.current / pos.capacity) >= 0.9 ? 'bg-rose-500' : (pos.current / pos.capacity) >= 0.7 ? 'bg-amber-500' : 'bg-emerald-500'"
+                                                     :style="'width: ' + Math.min((pos.current / pos.capacity) * 100, 100) + '%'"></div>
+                                            </div>
+                                            <p class="text-[10px] text-slate-400 mt-2 text-right">
+                                                Kapasitas: <span x-text="pos.capacity"></span> orang
+                                            </p>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div x-show="poskoList.length === 0" class="glass-card p-12 rounded-xl text-center">
+                                <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center text-3xl">
+                                    <i class="fa-solid fa-campground text-slate-300"></i>
+                                </div>
+                                <h3 class="font-bold text-lg mb-2 text-slate-700">Belum Ada Posko</h3>
+                                <p class="text-slate-400 text-sm">Daftarkan posko pengungsian pertama</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PANDUAN -->
+                    <div x-show="activeTab === 'panduan'" x-transition class="space-y-4 animate-fade-in-up">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-800">Panduan Keselamatan</h3>
+                                <p class="text-xs text-slate-400">Informasi keselamatan untuk korban bencana</p>
+                            </div>
+                            <button @click="openPanduanForm()" class="btn-primary px-4 py-2 rounded-xl text-xs">
+                                <i class="fa-solid fa-plus mr-2"></i> Tambah Panduan
+                            </button>
+                        </div>
+                        
+                        <div x-show="panduanList.length === 0" class="glass-card p-12 rounded-xl text-center">
+                            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-slate-100 flex items-center justify-center text-3xl">
+                                <i class="fa-solid fa-book text-slate-300"></i>
+                            </div>
+                            <h3 class="font-bold text-lg mb-2 text-slate-700">Belum Ada Panduan</h3>
+                            <p class="text-slate-400 text-sm">Buat panduan keselamatan untuk korban bencana</p>
+                        </div>
+                        
+                        <div x-show="panduanList.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <template x-for="panduan in panduanList" :key="panduan.id">
+                                <div class="glass-card p-5 rounded-xl relative group">
+                                    <div class="absolute top-3 right-3 flex gap-2 z-10 opacity-0 group-hover:opacity-100 transition">
+                                        <button @click.stop="viewPanduan(panduan)" class="action-btn bg-cyan-100 text-cyan-600 hover:bg-cyan-200">
+                                            <i class="fa-solid fa-eye text-xs"></i>
+                                        </button>
+                                        <button @click.stop="editPanduan(panduan)" class="action-btn bg-amber-100 text-amber-600 hover:bg-amber-200">
+                                            <i class="fa-solid fa-pen text-xs"></i>
+                                        </button>
+                                        <button @click.stop="deletePanduan(panduan.id)" class="action-btn bg-rose-100 text-rose-600 hover:bg-rose-200">
+                                            <i class="fa-solid fa-trash text-xs"></i>
+                                        </button>
+                                    </div>
+                                    
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-50 to-emerald-50 flex items-center justify-center text-xl shrink-0 border border-cyan-100" x-text="panduan.icon"></div>
+                                        <div class="flex-1 min-w-0">
+                                            <h4 class="font-semibold text-sm mb-1 text-slate-700" x-text="panduan.title"></h4>
+                                            <p class="text-xs text-slate-400 line-clamp-2" x-text="panduan.content.substring(0, 70) + '...'"></p>
+                                            <p class="text-[10px] text-slate-400 mt-2">
+                                                <i class="fa-solid fa-clock mr-1"></i>
+                                                <span x-text="panduan.createdAt"></span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+            
+            <!-- BOTTOM NAVIGATION - Mobile -->
+            <nav class="bottom-nav lg:hidden">
+                <div class="flex justify-around items-center">
+                    <div class="bottom-nav-item" :class="activeTab === 'dashboard' ? 'active' : ''" @click="activeTab = 'dashboard'">
+                        <div class="relative">
+                            <i class="fa-solid fa-gauge-high nav-icon"></i>
+                        </div>
+                        <span class="nav-label">Dashboard</span>
+                    </div>
+                    
+                    <div class="bottom-nav-item" :class="activeTab === 'operasional' ? 'active' : ''" @click="activeTab = 'operasional'">
+                        <div class="relative">
+                            <i class="fa-solid fa-sitemap nav-icon"></i>
+                            <span x-show="sosCount > 0" class="nav-badge" x-text="sosCount"></span>
+                        </div>
+                        <span class="nav-label">Operasional</span>
+                    </div>
+                    
+                    <div class="bottom-nav-item" :class="activeTab === 'panduan' ? 'active' : ''" @click="activeTab = 'panduan'">
+                        <div class="relative">
+                            <i class="fa-solid fa-book-medical nav-icon"></i>
+                        </div>
+                        <span class="nav-label">Panduan</span>
+                    </div>
+                    
+                    <div class="bottom-nav-item" @click="showProfileModal = true">
+                        <div class="relative">
+                            <i class="fa-solid fa-user nav-icon"></i>
+                        </div>
+                        <span class="nav-label">Profil</span>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </template>
+
+    <!-- MODALS -->
+    
+    <!-- PROFILE MODAL -->
+    <div x-show="showProfileModal" class="fixed inset-0 z-[100] modal-overlay flex items-center justify-center p-4" x-cloak>
+        <div class="glass-panel w-full max-w-sm rounded-2xl p-6 animate-zoom-in" @click.stop>
+            <h3 class="text-xl font-bold text-center mb-6 text-slate-800">Edit Profil</h3>
+            <div class="space-y-4">
+                <div class="text-center mb-4">
+                    <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center text-3xl font-bold text-white" x-text="profile.name ? profile.name.charAt(0).toUpperCase() : 'P'"></div>
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase">Nama</label>
+                    <input type="text" x-model="profile.name" class="input-field w-full mt-1">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase">Nomor WA</label>
+                    <input type="tel" x-model="profile.phone" class="input-field w-full mt-1" placeholder="08xxxxxxxxxx">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase">Password Baru (kosongkan jika tidak diubah)</label>
+                    <input type="password" x-model="profile.newPassword" class="input-field w-full mt-1" placeholder="Password baru">
+                </div>
+                <button @click="saveProfile()" class="btn-primary w-full py-3 rounded-xl">Simpan</button>
+                <button @click="showProfileModal = false" class="w-full py-3 bg-slate-100 text-slate-600 rounded-xl font-semibold hover:bg-slate-200 transition">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- REPORT DETAIL MODAL -->
+    <div x-show="showReportDetail" class="fixed inset-0 z-[100] modal-overlay flex items-center justify-center p-4 overflow-y-auto" x-cloak>
+        <div class="glass-panel w-full max-w-3xl rounded-2xl max-h-[95vh] overflow-y-auto animate-zoom-in my-4" @click.stop>
+            <div class="p-6 border-b border-slate-200 sticky top-0 bg-white/95 backdrop-blur z-10">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-800">Detail Laporan Evakuasi</h3>
+                        <p class="text-xs text-slate-400 mt-1">ID: <span class="font-mono" x-text="selectedReport?.id"></span></p>
+                    </div>
+                    <button @click="showReportDetail = false" class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition">
+                        <i class="fa-solid fa-xmark text-slate-500"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="p-6 space-y-5" x-show="selectedReport">
+                <!-- Time Info -->
+                <div class="bg-gradient-to-r from-cyan-50 to-emerald-50 p-4 rounded-xl border border-cyan-100">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h4 class="font-semibold text-sm text-cyan-700 uppercase tracking-wider mb-2">
+                                <i class="fa-solid fa-calendar-clock mr-2"></i>
+                                Waktu Laporan
+                            </h4>
+                            <p class="text-base font-bold text-slate-800" x-text="formatDateFull(selectedReport?.date)"></p>
+                            <p class="text-sm text-cyan-600 font-mono">
+                                <i class="fa-solid fa-clock mr-1"></i>
+                                Pukul <span x-text="selectedReport?.time"></span> WIB
+                            </p>
+                        </div>
+                        <div class="text-right">
+                            <span x-show="isToday(selectedReport?.date)" class="px-4 py-2 bg-emerald-100 text-emerald-700 rounded-xl text-sm font-semibold">
+                                <i class="fa-solid fa-check-circle mr-1"></i> Hari Ini
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reporter Info -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <h4 class="font-semibold text-sm text-slate-600 uppercase tracking-wider mb-3">Data Pelapor</h4>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-[10px] text-slate-400 uppercase">Nama Pelapor</p>
+                            <p class="font-semibold text-slate-800" x-text="selectedReport?.reporterName"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-slate-400 uppercase">No. WhatsApp</p>
+                            <div class="flex items-center gap-2">
+                                <p class="font-semibold font-mono text-slate-800" x-text="selectedReport?.reporterPhone"></p>
+                                <a :href="'https://wa.me/' + formatPhone(selectedReport?.reporterPhone)" target="_blank" 
+                                   class="px-2 py-1 bg-emerald-100 text-emerald-600 rounded text-xs font-semibold hover:bg-emerald-200 transition">
+                                    <i class="fa-brands fa-whatsapp mr-1"></i> Hubungi
+                                </a>
+                            </div>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-slate-400 uppercase">Jenis Bencana</p>
+                            <p class="font-semibold capitalize text-slate-800" x-text="selectedReport?.disasterType"></p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-slate-400 uppercase">Jumlah Orang</p>
+                            <p class="font-semibold text-slate-800"><span x-text="selectedReport?.peopleCount"></span> orang</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Evacuation Needs -->
+                <div class="bg-rose-50 p-4 rounded-xl border border-rose-100">
+                    <h4 class="font-semibold text-sm text-rose-700 uppercase tracking-wider mb-3">Kebutuhan Evakuasi</h4>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-[10px] text-rose-500 uppercase">Jumlah Orang</p>
+                            <p class="text-2xl font-bold text-slate-800" x-text="selectedReport?.peopleCount"></p>
+                            <p class="text-xs text-slate-500">orang membutuhkan evakuasi</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-rose-500 uppercase">Lokasi GPS</p>
+                            <p class="font-mono text-sm text-slate-700" x-text="selectedReport?.coords"></p>
+                            <button @click="openMaps(selectedReport?.coords)" 
+                                    class="mt-2 px-3 py-1 bg-cyan-100 text-cyan-600 rounded text-xs font-semibold hover:bg-cyan-200 transition">
+                                <i class="fa-solid fa-map-location-dot mr-1"></i> Buka di Maps
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Needs from Victim -->
+                <div class="bg-amber-50 p-4 rounded-xl border border-amber-100">
+                    <h4 class="font-semibold text-sm text-amber-700 uppercase tracking-wider mb-3">Kebutuhan Logistik dari Korban</h4>
+                    <div x-show="selectedReport?.needs?.length > 0" class="space-y-2">
+                        <template x-for="need in selectedReport?.needs" :key="need.name">
+                            <div class="flex items-center justify-between bg-white p-3 rounded-lg border border-amber-100">
+                                <div class="flex items-center gap-3">
+                                    <span class="text-lg">📦</span>
+                                    <span class="font-semibold text-slate-700" x-text="need.name"></span>
+                                </div>
+                                <span class="px-3 py-1 bg-amber-100 text-amber-700 rounded-full text-sm font-semibold" x-text="need.qty + ' unit'"></span>
+                            </div>
+                        </template>
+                    </div>
+                    <div x-show="!selectedReport?.needs || selectedReport?.needs?.length === 0" class="text-slate-500 text-sm">
+                        Tidak ada kebutuhan logistik khusus
+                    </div>
+                </div>
+                
+                <!-- Notes -->
+                <div x-show="selectedReport?.notes" class="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                    <h4 class="font-semibold text-sm text-slate-600 uppercase tracking-wider mb-2">Catatan Tambahan</h4>
+                    <p class="text-slate-600 text-sm" x-text="selectedReport?.notes"></p>
+                </div>
+                
+                <!-- Delivery Status -->
+                <div x-show="selectedReport?.deliveryStatus?.length > 0" class="bg-violet-50 p-4 rounded-xl border border-violet-100">
+                    <h4 class="font-semibold text-sm text-violet-700 uppercase tracking-wider mb-3">
+                        <i class="fa-solid fa-truck mr-2"></i>
+                        Status Pengiriman Logistik
+                    </h4>
+                    <div class="space-y-2">
+                        <template x-for="(delivery, index) in selectedReport?.deliveryStatus" :key="delivery.name">
+                            <div class="flex items-center justify-between bg-white p-3 rounded-lg border border-slate-100">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded-lg flex items-center justify-center text-sm"
+                                         :class="{
+                                             'bg-violet-100 text-violet-600': delivery.status === 'sedang_diantar',
+                                             'bg-emerald-100 text-emerald-600': delivery.status === 'sudah_sampai'
+                                         }">
+                                        <i :class="delivery.status === 'sedang_diantar' ? 'fa-solid fa-truck' : 'fa-solid fa-check'"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-medium text-sm text-slate-700" x-text="delivery.name"></p>
+                                        <p class="text-[10px] text-slate-400" x-text="delivery.qty + ' unit'"></p>
+                                    </div>
+                                </div>
+                                <span class="status-badge"
+                                      :class="{
+                                          'status-sedang-diantar': delivery.status === 'sedang_diantar',
+                                          'status-sudah-sampai': delivery.status === 'sudah_sampai'
+                                      }"
+                                      x-text="delivery.status === 'sedang_diantar' ? 'Diantar' : 'Sampai'"></span>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                
+                <!-- Process Form -->
+                <div class="border-t border-slate-200 pt-5">
+                    <div x-show="selectedReport?.status === 'pending'" class="space-y-5">
+                        <h4 class="font-semibold text-sm text-slate-600 uppercase tracking-wider">Form Konfirmasi & Proses</h4>
+                        
+                        <!-- Select Logistics -->
+                        <div class="bg-cyan-50 p-4 rounded-xl border border-cyan-100">
+                            <h5 class="font-semibold text-sm text-cyan-700 mb-3">
+                                <i class="fa-solid fa-boxes-stacked mr-2"></i>
+                                Pilih Logistik yang Akan Dikirim
+                            </h5>
+                            
+                            <div class="space-y-2 max-h-40 overflow-y-auto custom-scroll">
+                                <template x-for="log in logistics" :key="log.id">
+                                    <div class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-100">
+                                        <div class="flex items-center gap-2">
+                                            <input type="checkbox" 
+                                                   :id="'log-' + log.id" 
+                                                   :value="log.name" 
+                                                   x-model="selectedLogistics" 
+                                                   class="w-4 h-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500">
+                                            <label :for="'log-' + log.id" class="flex items-center gap-2 cursor-pointer">
+                                                <span class="text-lg" x-text="log.icon"></span>
+                                                <div>
+                                                    <span class="font-medium text-sm text-slate-700" x-text="log.name"></span>
+                                                    <p class="text-[10px] text-slate-400">Stok: <span x-text="log.stock"></span></p>
+                                                </div>
+                                            </label>
+                                        </div>
+                                        
+                                        <div class="flex items-center gap-2">
+                                            <label class="text-[10px] text-slate-400">Qty:</label>
+                                            <input type="number" 
+                                                   min="1" 
+                                                   :max="log.stock"
+                                                   placeholder="0"
+                                                   class="w-14 px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs text-center font-mono"
+                                                   @input="updateSendQty(log.name, $event.target.value)">
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                            
+                            <!-- Manual Input -->
+                            <div class="mt-3 pt-3 border-t border-slate-200">
+                                <p class="text-xs text-slate-500 mb-2">Atau tambah logistik manual:</p>
+                                <div class="flex gap-2">
+                                    <input type="text" x-model="manualLogisticName" placeholder="Nama logistik" 
+                                           class="input-field flex-1 text-xs py-2">
+                                    <input type="number" x-model="manualLogisticQty" placeholder="Qty" min="1"
+                                           class="input-field w-16 text-xs py-2 text-center">
+                                    <button @click="addManualLogistic()" 
+                                            class="btn-primary px-3 rounded-lg text-xs">
+                                        <i class="fa-solid fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Select Posko -->
+                        <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+                            <h5 class="font-semibold text-sm text-emerald-700 mb-3">
+                                <i class="fa-solid fa-campground mr-2"></i>
+                                Pilih Posko Tujuan
+                            </h5>
+                            
+                            <select x-model="selectedPoskoId" 
+                                    class="input-field w-full">
+                                <option value="">-- Pilih Posko Tujuan --</option>
+                                <template x-for="pos in poskoList" :key="pos.id">
+                                    <option :value="pos.id" :disabled="pos.capacity - pos.current < selectedReport?.peopleCount">
+                                        <span x-text="pos.name"></span> 
+                                        (Terisi: <span x-text="pos.current"></span>/<span x-text="pos.capacity"></span>)
+                                    </option>
+                                </template>
+                            </select>
+                        </div>
+                        
+                        <div class="flex gap-3">
+                            <button @click="processReport()" 
+                                    class="btn-success flex-1 py-3 rounded-xl flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-check"></i> Proses Evakuasi
+                            </button>
+                            <button @click="rejectReport()" 
+                                    class="btn-danger px-6 py-3 rounded-xl">
+                                Tolak
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Already Processed -->
+                    <div x-show="selectedReport?.status === 'processed'" class="space-y-5">
+                        <div class="text-center py-4">
+                            <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-emerald-100 flex items-center justify-center text-2xl text-emerald-600">✓</div>
+                            <h4 class="font-semibold text-emerald-600">Laporan Sudah Diproses</h4>
+                            <p class="text-xs text-slate-400 mt-1">Evakuasi telah selesai dilakukan</p>
+                            <p x-show="selectedReport?.processedAt" class="text-xs text-slate-400 mt-2">
+                                Diproses: <span x-text="formatDateTimeFull(selectedReport?.processedAt)"></span>
+                            </p>
+                            <p x-show="selectedReport?.processedBy" class="text-xs text-slate-400">
+                                Oleh: <span x-text="selectedReport?.processedBy"></span>
+                            </p>
+                            <p x-show="selectedReport?.assignedPosko" class="text-xs text-emerald-600 mt-2">
+                                <i class="fa-solid fa-campground mr-1"></i>
+                                Posko: <span x-text="selectedReport?.assignedPosko"></span>
+                            </p>
+                        </div>
+                        
+                        <!-- Update Delivery Status -->
+                        <div x-show="selectedReport?.deliveryStatus?.length > 0" class="bg-violet-50 p-4 rounded-xl border border-violet-100">
+                            <h5 class="font-semibold text-sm text-violet-700 mb-3">
+                                <i class="fa-solid fa-truck-fast mr-2"></i>
+                                Update Status Pengiriman
+                            </h5>
+                            
+                            <div class="space-y-2">
+                                <template x-for="(delivery, index) in selectedReport?.deliveryStatus" :key="delivery.name">
+                                    <div class="flex items-center justify-between bg-white p-3 rounded-lg border border-slate-100">
+                                        <div class="flex items-center gap-3">
+                                            <span class="font-medium text-sm text-slate-700" x-text="delivery.name"></span>
+                                            <span class="text-[10px] text-slate-400" x-text="delivery.qty + ' unit'"></span>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <button @click="updateDeliveryStatus(index, 'sedang_diantar')"
+                                                    class="px-3 py-1.5 rounded-lg text-[10px] font-semibold transition"
+                                                    :class="delivery.status === 'sedang_diantar' ? 'bg-violet-500 text-white' : 'bg-violet-100 text-violet-600 hover:bg-violet-200'">
+                                                <i class="fa-solid fa-truck mr-1"></i> Diantar
+                                            </button>
+                                            <button @click="updateDeliveryStatus(index, 'sudah_sampai')"
+                                                    class="px-3 py-1.5 rounded-lg text-[10px] font-semibold transition"
+                                                    :class="delivery.status === 'sudah_sampai' ? 'bg-emerald-500 text-white' : 'bg-emerald-100 text-emerald-600 hover:bg-emerald-200'">
+                                                <i class="fa-solid fa-check mr-1"></i> Sampai
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANDUAN VIEW MODAL -->
+    <div x-show="showPanduanView" class="fixed inset-0 z-[100] modal-overlay flex items-center justify-center p-4" x-cloak>
+        <div class="glass-panel w-full max-w-lg rounded-2xl p-6 animate-zoom-in" @click.stop>
+            <div class="flex items-start gap-4 mb-5">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-50 to-emerald-50 flex items-center justify-center text-2xl shrink-0 border border-cyan-100" x-text="selectedPanduan?.icon"></div>
+                <div class="flex-1">
+                    <h3 class="text-xl font-bold text-slate-800" x-text="selectedPanduan?.title"></h3>
+                    <p class="text-xs text-slate-400 mt-1" x-text="selectedPanduan?.createdAt"></p>
+                </div>
+                <button @click="showPanduanView = false" class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition">
+                    <i class="fa-solid fa-xmark text-slate-500"></i>
+                </button>
+            </div>
+            <div class="bg-slate-50 p-5 rounded-xl border border-slate-100">
+                <p class="text-sm text-slate-600 whitespace-pre-wrap" x-text="selectedPanduan?.content"></p>
+            </div>
+            <div class="flex gap-3 mt-5">
+                <button @click="broadcastPanduanToAll(selectedPanduan)" class="btn-primary flex-1 py-3 rounded-xl">
+                    <i class="fa-solid fa-bullhorn mr-2"></i> Kirim ke Semua Korban
+                </button>
+                <button @click="showPanduanView = false" class="px-6 py-3 bg-slate-100 text-slate-600 rounded-xl font-semibold hover:bg-slate-200 transition">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANDUAN FORM MODAL -->
+    <div x-show="showPanduanForm" class="fixed inset-0 z-[100] modal-overlay flex items-center justify-center p-4" x-cloak>
+        <div class="glass-panel w-full max-w-lg rounded-2xl p-6 animate-zoom-in" @click.stop>
+            <h3 class="text-xl font-bold mb-5 text-slate-800" x-text="isEditingPanduan ? 'Edit Panduan' : 'Tambah Panduan Baru'"></h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase">Judul Panduan</label>
+                    <input type="text" x-model="panduanForm.title" class="input-field w-full mt-1" placeholder="Contoh: Evakuasi Banjir">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase">Ikon (Emoji)</label>
+                    <input type="text" x-model="panduanForm.icon" class="input-field w-full mt-1 text-center text-2xl" maxlength="2" placeholder="🌊">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase">Konten Panduan</label>
+                    <textarea x-model="panduanForm.content" rows="6" class="input-field w-full mt-1 resize-none" placeholder="Tulis instruksi keselamatan..."></textarea>
+                </div>
+                <button @click="savePanduan()" class="btn-primary w-full py-3 rounded-xl">Simpan</button>
+                <button @click="showPanduanForm = false" class="w-full py-3 bg-slate-100 text-slate-600 rounded-xl font-semibold hover:bg-slate-200 transition">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGISTIC FORM MODAL -->
+    <div x-show="showLogisticForm" class="fixed inset-0 z-[100] modal-overlay flex items-center justify-center p-4" x-cloak>
+        <div class="glass-panel w-full max-w-sm rounded-2xl p-6 animate-zoom-in" @click.stop>
+            <h3 class="text-xl font-bold text-center mb-5 text-slate-800" x-text="isEditingLogistic ? 'Edit Logistik' : 'Tambah Logistik'"></h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase">Nama Barang</label>
+                    <input type="text" x-model="logisticForm.name" class="input-field w-full mt-1">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase">Ikon (Emoji)</label>
+                    <input type="text" x-model="logisticForm.icon" class="input-field w-full mt-1 text-center text-2xl">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase">Deskripsi</label>
+                    <input type="text" x-model="logisticForm.description" class="input-field w-full mt-1">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase">Stok</label>
+                    <input type="number" x-model="logisticForm.stock" class="input-field w-full mt-1" min="0">
+                </div>
+                <button @click="saveLogistic()" class="btn-primary w-full py-3 rounded-xl">Simpan</button>
+                <button @click="showLogisticForm = false" class="w-full py-3 bg-slate-100 text-slate-600 rounded-xl font-semibold hover:bg-slate-200 transition">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POSKO FORM MODAL -->
+    <div x-show="showPoskoForm" class="fixed inset-0 z-[100] modal-overlay flex items-center justify-center p-4" x-cloak>
+        <div class="glass-panel w-full max-w-sm rounded-2xl p-6 animate-zoom-in" @click.stop>
+            <h3 class="text-xl font-bold text-center mb-5 text-slate-800" x-text="isEditingPosko ? 'Edit Posko' : 'Tambah Posko'"></h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase">Nama Posko</label>
+                    <input type="text" x-model="poskoForm.name" class="input-field w-full mt-1">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase">Alamat</label>
+                    <input type="text" x-model="poskoForm.address" class="input-field w-full mt-1">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase">No. Telepon Posko</label>
+                    <input type="tel" x-model="poskoForm.phone" class="input-field w-full mt-1" placeholder="08xxxxxxxxxx">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 uppercase">Kapasitas (Jumlah Orang)</label>
+                    <input type="number" x-model="poskoForm.capacity" class="input-field w-full mt-1" min="1">
+                </div>
+                <div x-show="isEditingPosko">
+                    <label class="text-xs font-semibold text-slate-500 uppercase">Jumlah Pengungsi Saat Ini</label>
+                    <input type="number" x-model="poskoForm.current" class="input-field w-full mt-1" min="0">
+                </div>
+                <button @click="savePosko()" class="btn-primary w-full py-3 rounded-xl">Simpan</button>
+                <button @click="showPoskoForm = false" class="w-full py-3 bg-slate-100 text-slate-600 rounded-xl font-semibold hover:bg-slate-200 transition">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        function officerApp() {
+            return {
+                // === STATE ===
+                isLoggedIn: false,
+                registerMode: false,
+                showPassword: false,
+                loginForm: { name: '', password: '' },
+                registerForm: { name: '', password: '', confirmPassword: '', phone: '' },
+                profile: { name: '', password: '', phone: '', id: null, newPassword: '' },
+                activeTab: 'dashboard',
+                subTab: 'laporan',
+                lastUpdate: '-',
+                filterStatus: '',
+                
+                menuTitles: {
+                    'dashboard': 'Dashboard Utama',
+                    'operasional': 'Manajemen Operasional',
+                    'panduan': 'Panduan Keselamatan'
+                },
+
+                // === DATA ===
+                logistics: [],
+                poskoList: [],
+                panduanList: [],
+                allReports: [],
+                
+                toasts: [],
+                map: null,
+                markers: [],
+                syncInterval: null,
+
+                // === MODAL STATES ===
+                showProfileModal: false,
+                showReportDetail: false,
+                showPanduanForm: false,
+                showPanduanView: false,
+                showLogisticForm: false,
+                showPoskoForm: false,
+                
+                selectedReport: null,
+                selectedPanduan: null,
+                selectedLogistics: [],
+                selectedPoskoId: '',
+                sendQtyMap: {},
+                
+                manualLogisticName: '',
+                manualLogisticQty: '',
+
+                // === FORMS ===
+                panduanForm: { id: null, title: '', icon: '📘', content: '' },
+                logisticForm: { id: null, name: '', icon: '📦', stock: 0, description: '' },
+                poskoForm: { id: null, name: '', address: '', phone: '', capacity: 100, current: 0 },
+                isEditingPanduan: false,
+                isEditingLogistic: false,
+                isEditingPosko: false,
+
+                // === INIT ===
+                init() {
+                    this.loadSession();
+                    this.loadAllData();
+                    this.updateLastUpdate();
+                    
+                    this.syncInterval = setInterval(() => this.syncData(), 2000);
+                    setInterval(() => this.saveAllData(), 5000);
+                    setInterval(() => this.updateLastUpdate(), 60000);
+                },
+                
+                updateLastUpdate() {
+                    this.lastUpdate = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                },
+
+                // === COMPUTED ===
+                get sosCount() {
+                    return this.allReports.filter(r => r.status === 'pending').length;
+                },
+                get criticalLogisticsCount() {
+                    return this.logistics.filter(l => l.stock < 20).length;
+                },
+                get totalEvacuees() {
+                    return this.poskoList.reduce((sum, p) => sum + (p.current || 0), 0);
+                },
+                get totalLogisticsStock() {
+                    return this.logistics.reduce((sum, l) => sum + (parseInt(l.stock) || 0), 0);
+                },
+                get filteredReports() {
+                    let reports = this.allReports;
+                    if (this.filterStatus) {
+                        reports = reports.filter(r => r.status === this.filterStatus);
+                    }
+                    return reports;
+                },
+                get groupedReports() {
+                    const groups = {};
+                    
+                    this.filteredReports.forEach(report => {
+                        const dateKey = this.getDateKey(report.date);
+                        if (!groups[dateKey]) {
+                            groups[dateKey] = {
+                                dateKey: dateKey,
+                                date: report.date,
+                                reports: [],
+                                pendingCount: 0,
+                                isToday: this.isToday(report.date),
+                                isYesterday: this.isYesterday(report.date),
+                                isThisWeek: this.isThisWeek(report.date),
+                                label: '',
+                                fullDate: this.formatDateFull(report.date)
+                            };
+                        }
+                        groups[dateKey].reports.push(report);
+                        if (report.status === 'pending') {
+                            groups[dateKey].pendingCount++;
+                        }
+                    });
+
+                    Object.values(groups).forEach(group => {
+                        group.reports.sort((a, b) => {
+                            const timeA = a.time || '00:00';
+                            const timeB = b.time || '00:00';
+                            return timeB.localeCompare(timeA);
+                        });
+                    });
+
+                    const sortedGroups = Object.values(groups).sort((a, b) => {
+                        return b.dateKey.localeCompare(a.dateKey);
+                    });
+
+                    sortedGroups.forEach(group => {
+                        if (group.isToday) {
+                            group.label = 'Hari Ini';
+                        } else if (group.isYesterday) {
+                            group.label = 'Kemarin';
+                        } else if (group.isThisWeek) {
+                            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                            const date = this.parseDate(group.date);
+                            group.label = days[date.getDay()];
+                        } else {
+                            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+                            const date = this.parseDate(group.date);
+                            group.label = `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+                        }
+                    });
+
+                    return sortedGroups;
+                },
+
+                // === DATE HELPERS ===
+                parseDate(dateStr) {
+                    if (!dateStr) return new Date();
+                    if (typeof dateStr === 'string' && dateStr.includes('/')) {
+                        const parts = dateStr.split('/');
+                        return new Date(parts[2], parts[1] - 1, parts[0]);
+                    }
+                    return new Date(dateStr);
+                },
+
+                formatDateFull(dateStr) {
+                    if (!dateStr) return '-';
+                    const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                    const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 
+                                   'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                    
+                    const date = this.parseDate(dateStr);
+                    if (isNaN(date.getTime())) return dateStr;
+                    
+                    return `${days[date.getDay()]}, ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+                },
+
+                formatDateTimeFull(isoString) {
+                    if (!isoString) return '-';
+                    const date = new Date(isoString);
+                    if (isNaN(date.getTime())) return isoString;
+                    return this.formatDateFull(date) + ' - ' + date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                },
+
+                isToday(dateStr) {
+                    if (!dateStr) return false;
+                    const today = new Date();
+                    const date = this.parseDate(dateStr);
+                    return date.getDate() === today.getDate() &&
+                           date.getMonth() === today.getMonth() &&
+                           date.getFullYear() === today.getFullYear();
+                },
+
+                isYesterday(dateStr) {
+                    if (!dateStr) return false;
+                    const yesterday = new Date();
+                    yesterday.setDate(yesterday.getDate() - 1);
+                    const date = this.parseDate(dateStr);
+                    return date.getDate() === yesterday.getDate() &&
+                           date.getMonth() === yesterday.getMonth() &&
+                           date.getFullYear() === yesterday.getFullYear();
+                },
+
+                isThisWeek(dateStr) {
+                    if (!dateStr) return false;
+                    const today = new Date();
+                    const startOfWeek = new Date(today);
+                    startOfWeek.setDate(today.getDate() - today.getDay());
+                    startOfWeek.setHours(0, 0, 0, 0);
+                    const endOfWeek = new Date(startOfWeek);
+                    endOfWeek.setDate(startOfWeek.getDate() + 6);
+                    endOfWeek.setHours(23, 59, 59, 999);
+                    
+                    const date = this.parseDate(dateStr);
+                    return date >= startOfWeek && date <= endOfWeek;
+                },
+
+                getDateKey(dateStr) {
+                    if (!dateStr) return 'unknown';
+                    const date = this.parseDate(dateStr);
+                    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                },
+
+                // === SESSION MANAGEMENT ===
+                loadSession() {
+                    const session = localStorage.getItem('officer_session');
+                    if (session) {
+                        try {
+                            const sessionData = JSON.parse(session);
+                            const users = this.getUsers();
+                            const user = users.find(u => u.id === sessionData.id);
+                            
+                            if (user) {
+                                this.profile = { ...user, newPassword: '' };
+                                this.isLoggedIn = true;
+                            } else {
+                                localStorage.removeItem('officer_session');
+                            }
+                        } catch (e) {
+                            localStorage.removeItem('officer_session');
+                        }
+                    }
+                },
+
+                getUsers() {
+                    let users = localStorage.getItem('officer_users_v2');
+                    if (users) return JSON.parse(users);
+                    
+                    const oldUsers = localStorage.getItem('officer_users');
+                    if (oldUsers) {
+                        const parsed = JSON.parse(oldUsers);
+                        localStorage.setItem('officer_users_v2', JSON.stringify(parsed));
+                        return parsed;
+                    }
+                    return [];
+                },
+
+                saveUsers(users) {
+                    localStorage.setItem('officer_users_v2', JSON.stringify(users));
+                    localStorage.setItem('officer_users', JSON.stringify(users));
+                },
+
+                performLogin() {
+                    if (!this.loginForm.name || !this.loginForm.password) {
+                        this.showToast('Error', 'Isi nama dan password', 'error');
+                        return;
+                    }
+                    
+                    const users = this.getUsers();
+                    const found = users.find(u => {
+                        const nameMatch = u.name.toLowerCase().trim() === this.loginForm.name.toLowerCase().trim();
+                        const passMatch = u.password === this.loginForm.password;
+                        return nameMatch && passMatch;
+                    });
+                    
+                    if (found) {
+                        this.profile = { ...found, newPassword: '' };
+                        localStorage.setItem('officer_session', JSON.stringify(this.profile));
+                        this.isLoggedIn = true;
+                        this.showToast('Berhasil', 'Login berhasil', 'success');
+                        setTimeout(() => this.initMap(), 300);
+                    } else {
+                        this.showToast('Error', 'Nama atau password salah', 'error');
+                    }
+                },
+
+                performRegister() {
+                    if (!this.registerForm.name || !this.registerForm.password || !this.registerForm.confirmPassword) {
+                        this.showToast('Error', 'Lengkapi semua field wajib', 'error');
+                        return;
+                    }
+                    
+                    if (this.registerForm.password.length < 4) {
+                        this.showToast('Error', 'Password minimal 4 karakter', 'error');
+                        return;
+                    }
+                    
+                    if (this.registerForm.password !== this.registerForm.confirmPassword) {
+                        this.showToast('Error', 'Konfirmasi password tidak cocok', 'error');
+                        return;
+                    }
+                    
+                    const users = this.getUsers();
+                    
+                    if (users.find(u => u.name.toLowerCase().trim() === this.registerForm.name.toLowerCase().trim())) {
+                        this.showToast('Error', 'Nama sudah terdaftar', 'error');
+                        return;
+                    }
+                    
+                    const newOfficer = {
+                        id: Date.now(),
+                        name: this.registerForm.name.trim(),
+                        password: this.registerForm.password,
+                        phone: this.registerForm.phone || '',
+                        createdAt: new Date().toISOString()
+                    };
+                    
+                    users.push(newOfficer);
+                    this.saveUsers(users);
+                    
+                    this.profile = { ...newOfficer, newPassword: '' };
+                    localStorage.setItem('officer_session', JSON.stringify(this.profile));
+                    
+                    this.isLoggedIn = true;
+                    this.registerMode = false;
+                    this.showToast('Berhasil', 'Pendaftaran berhasil', 'success');
+                    setTimeout(() => this.initMap(), 300);
+                },
+
+                logout() {
+                    localStorage.removeItem('officer_session');
+                    this.isLoggedIn = false;
+                    this.loginForm = { name: '', password: '' };
+                    
+                    if (this.map) {
+                        this.map.remove();
+                        this.map = null;
+                    }
+                },
+
+                saveProfile() {
+                    const users = this.getUsers();
+                    const idx = users.findIndex(u => u.id === this.profile.id);
+                    
+                    if (idx !== -1) {
+                        if (this.profile.newPassword && this.profile.newPassword.length >= 4) {
+                            this.profile.password = this.profile.newPassword;
+                        }
+                        
+                        users[idx] = {
+                            id: this.profile.id,
+                            name: this.profile.name.trim(),
+                            password: this.profile.password,
+                            phone: this.profile.phone,
+                            createdAt: this.profile.createdAt
+                        };
+                        this.saveUsers(users);
+                    }
+                    
+                    const sessionData = {
+                        id: this.profile.id,
+                        name: this.profile.name.trim(),
+                        password: this.profile.password,
+                        phone: this.profile.phone,
+                        createdAt: this.profile.createdAt
+                    };
+                    localStorage.setItem('officer_session', JSON.stringify(sessionData));
+                    
+                    this.showProfileModal = false;
+                    this.showToast('Tersimpan', 'Profil berhasil disimpan', 'success');
+                },
+
+                // === DATA MANAGEMENT ===
+                loadAllData() {
+                    const savedLogistics = localStorage.getItem('siaga_logistics_v2');
+                    if (savedLogistics) {
+                        this.logistics = JSON.parse(savedLogistics);
+                    } else {
+                        this.logistics = [
+                            { id: 1, name: 'Air Mineral', stock: 200, icon: '💧', description: 'Air minum kemasan 600ml' },
+                            { id: 2, name: 'Makanan Siap Saji', stock: 150, icon: '🍱', description: 'Nasi bungkus siap makan' },
+                            { id: 3, name: 'Selimut', stock: 50, icon: '🛏️', description: 'Selimut tebal hangat' },
+                            { id: 4, name: 'P3K', stock: 30, icon: '🧰', description: 'Kotak P3K lengkap' },
+                            { id: 5, name: 'Tenda Darurat', stock: 15, icon: '⛺', description: 'Tenda kapasitas 6 orang' },
+                            { id: 6, name: 'Senter', stock: 40, icon: '🔦', description: 'Senter LED tahan air' }
+                        ];
+                    }
+
+                    const savedPosko = localStorage.getItem('siaga_poskos_v2');
+                    if (savedPosko) {
+                        this.poskoList = JSON.parse(savedPosko);
+                    } else {
+                        this.poskoList = [
+                            { id: 1, name: 'GOR Pajajaran', address: 'Jl. Pajajaran No. 1, Bogor', phone: '0251-8321234', capacity: 200, current: 45 },
+                            { id: 2, name: 'Sasana Ganesha', address: 'Jl. Tamansari No. 5, Bogor', phone: '0251-7561234', capacity: 300, current: 80 },
+                            { id: 3, name: 'Balai Desa Cimahpar', address: 'Jl. Raya Cimahpar, Bogor', phone: '081234567890', capacity: 100, current: 25 }
+                        ];
+                    }
+
+                    const savedPanduan = localStorage.getItem('siaga_panduan_list_v2');
+                    if (savedPanduan) {
+                        this.panduanList = JSON.parse(savedPanduan);
+                    }
+                    
+                    const savedAllReports = localStorage.getItem('siaga_all_reports_history_v2');
+                    if (savedAllReports) {
+                        this.allReports = JSON.parse(savedAllReports);
+                    }
+                },
+
+                saveAllData() {
+                    localStorage.setItem('siaga_logistics_v2', JSON.stringify(this.logistics));
+                    localStorage.setItem('siaga_logistics', JSON.stringify(this.logistics));
+                    
+                    localStorage.setItem('siaga_poskos_v2', JSON.stringify(this.poskoList));
+                    localStorage.setItem('siaga_poskos', JSON.stringify(this.poskoList));
+                    
+                    localStorage.setItem('siaga_panduan_list_v2', JSON.stringify(this.panduanList));
+                    localStorage.setItem('siaga_panduan_list', JSON.stringify(this.panduanList));
+                    
+                    localStorage.setItem('siaga_all_reports_history_v2', JSON.stringify(this.allReports));
+                    localStorage.setItem('siaga_all_reports_history', JSON.stringify(this.allReports));
+                    
+                    this.updateLastUpdate();
+                },
+
+                // === SYNC DATA ===
+                syncData() {
+                    const users = JSON.parse(localStorage.getItem('siaga_users') || '[]');
+                    let hasChanges = false;
+                    
+                    users.forEach(user => {
+                        const reportKey = `siaga_sos_report_${user.id}`;
+                        const reportStr = localStorage.getItem(reportKey);
+                        
+                        if (reportStr) {
+                            try {
+                                const r = JSON.parse(reportStr);
+                                const existingIdx = this.allReports.findIndex(rep => rep.id === r.id);
+                                
+                                if (existingIdx === -1) {
+                                    this.allReports.unshift(r);
+                                    hasChanges = true;
+                                    this.showToast('SOS Baru', `Laporan dari ${r.reporterName}`, 'error');
+                                } else {
+                                    if (JSON.stringify(this.allReports[existingIdx]) !== JSON.stringify(r)) {
+                                        this.allReports[existingIdx] = r;
+                                        hasChanges = true;
+                                    }
+                                }
+                            } catch (e) {}
+                        }
+                    });
+                    
+                    if (hasChanges) {
+                        this.saveAllData();
+                        this.updateMapMarkers();
+                    }
+                },
+
+                // === TOAST ===
+                showToast(title, message, type = 'info') {
+                    const id = Date.now();
+                    this.toasts.push({ id, title, message, type });
+                    setTimeout(() => this.removeToast(id), 5000);
+                },
+                
+                removeToast(id) {
+                    this.toasts = this.toasts.filter(t => t.id !== id);
+                },
+
+                // === MAP ===
+                initMapObserver(el) {
+                    setTimeout(() => {
+                        if (!this.map) this.initMap();
+                        else if (this.map) this.map.invalidateSize();
+                    }, 100);
+                },
+
+                initMap() {
+                    if (this.map) {
+                        this.map.remove();
+                        this.map = null;
+                    }
+                    
+                    const container = document.getElementById('officerMap');
+                    if (!container) return;
+
+                    this.map = L.map('officerMap', { 
+                        zoomControl: false,
+                        attributionControl: false
+                    }).setView([-6.5971, 106.8069], 12);
+                    
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                    }).addTo(this.map);
+                    
+                    L.control.zoom({ position: 'bottomright' }).addTo(this.map);
+                    
+                    this.updateMapMarkers();
+                },
+                
+                refreshMap() {
+                    if (this.map) {
+                        this.map.invalidateSize();
+                        this.updateMapMarkers();
+                        this.showToast('Refresh', 'Peta diperbarui', 'info');
+                    }
+                },
+
+                updateMapMarkers() {
+                    if (!this.map) return;
+                    
+                    this.markers.forEach(m => this.map.removeLayer(m));
+                    this.markers = [];
+
+                    this.allReports.forEach(report => {
+                        if (report.coords) {
+                            const coords = report.coords.split(',').map(c => parseFloat(c.trim()));
+                            if (coords.length === 2 && !isNaN(coords[0]) && !isNaN(coords[1])) {
+                                const color = report.status === 'pending' ? '#e11d48' : '#059669';
+                                const icon = L.divIcon({
+                                    className: 'custom-marker',
+                                    html: `<div class="marker-pulse" style="background:${color};width:18px;height:18px;border-radius:50%;border:3px solid white;box-shadow:0 0 10px ${color};"></div>`,
+                                    iconSize: [18, 18],
+                                    iconAnchor: [9, 9]
+                                });
+                                
+                                const marker = L.marker([coords[0], coords[1]], { icon })
+                                    .addTo(this.map)
+                                    .bindPopup(`
+                                        <div style="font-family: 'Space Grotesk', sans-serif; min-width: 180px;">
+                                            <b style="font-size: 14px;">${report.reporterName}</b><br>
+                                            <span style="color: #666; font-size: 12px;">${report.disasterType} - ${report.peopleCount} orang</span><br>
+                                            <span style="font-size: 11px; padding: 2px 8px; border-radius: 10px; background: ${report.status === 'pending' ? '#fce7f3; color: #be123c' : '#d1fae5; color: #047857'};">
+                                                ${report.status === 'pending' ? 'Menunggu' : 'Selesai'}
+                                            </span>
+                                        </div>
+                                    `);
+                                this.markers.push(marker);
+                            }
+                        }
+                    });
+                },
+
+                // === REPORT ACTIONS ===
+                openReportDetail(report) {
+                    this.selectedReport = JSON.parse(JSON.stringify(report));
+                    this.selectedLogistics = [];
+                    this.selectedPoskoId = '';
+                    this.sendQtyMap = {};
+                    this.manualLogisticName = '';
+                    this.manualLogisticQty = '';
+                    
+                    if (report.needs && report.needs.length > 0) {
+                        report.needs.forEach(n => {
+                            if (!this.selectedLogistics.includes(n.name)) {
+                                this.selectedLogistics.push(n.name);
+                            }
+                            this.sendQtyMap[n.name] = n.qty;
+                        });
+                    }
+                    
+                    this.showReportDetail = true;
+                },
+
+                updateSendQty(name, qty) {
+                    this.sendQtyMap[name] = Math.max(0, parseInt(qty) || 0);
+                },
+
+                addManualLogistic() {
+                    if (!this.manualLogisticName || !this.manualLogisticQty) {
+                        this.showToast('Error', 'Isi nama dan jumlah logistik', 'error');
+                        return;
+                    }
+                    
+                    const qty = parseInt(this.manualLogisticQty) || 0;
+                    if (qty <= 0) {
+                        this.showToast('Error', 'Jumlah harus lebih dari 0', 'error');
+                        return;
+                    }
+                    
+                    let logItem = this.logistics.find(l => l.name.toLowerCase() === this.manualLogisticName.toLowerCase());
+                    if (!logItem) {
+                        logItem = {
+                            id: Date.now(),
+                            name: this.manualLogisticName,
+                            stock: qty,
+                            icon: '📦',
+                            description: 'Item tambahan manual'
+                        };
+                        this.logistics.push(logItem);
+                    }
+                    
+                    if (!this.selectedLogistics.includes(this.manualLogisticName)) {
+                        this.selectedLogistics.push(this.manualLogisticName);
+                    }
+                    this.sendQtyMap[this.manualLogisticName] = qty;
+                    
+                    this.manualLogisticName = '';
+                    this.manualLogisticQty = '';
+                    
+                    this.showToast('Ditambahkan', 'Logistik manual ditambahkan', 'success');
+                },
+
+                processReport() {
+                    if (!this.selectedPoskoId) {
+                        this.showToast('Error', 'Pilih posko tujuan', 'error');
+                        return;
+                    }
+
+                    const poskoIndex = this.poskoList.findIndex(p => p.id == this.selectedPoskoId);
+                    if (poskoIndex === -1) {
+                        this.showToast('Error', 'Posko tidak ditemukan', 'error');
+                        return;
+                    }
+
+                    const peopleCount = parseInt(this.selectedReport.peopleCount) || 0;
+                    const currentCapacity = parseInt(this.poskoList[poskoIndex].current) || 0;
+                    const maxCapacity = parseInt(this.poskoList[poskoIndex].capacity) || 0;
+                    
+                    if (currentCapacity + peopleCount > maxCapacity) {
+                        this.showToast('Error', 'Kapasitas posko tidak mencukupi', 'error');
+                        return;
+                    }
+
+                    const deliveryStatus = [];
+                    
+                    this.selectedLogistics.forEach(needName => {
+                        const sendQty = parseInt(this.sendQtyMap[needName]) || 0;
+                        if (sendQty > 0) {
+                            const logIndex = this.logistics.findIndex(l => l.name.toLowerCase() === needName.toLowerCase());
+                            
+                            if (logIndex !== -1) {
+                                const currentStock = parseInt(this.logistics[logIndex].stock) || 0;
+                                
+                                if (currentStock >= sendQty) {
+                                    this.logistics[logIndex].stock = currentStock - sendQty;
+                                    deliveryStatus.push({ name: needName, qty: sendQty, status: 'sedang_diantar' });
+                                } else {
+                                    this.showToast('Stok Habis', `Stok ${needName} tidak mencukupi`, 'warning');
+                                }
+                            }
+                        }
+                    });
+
+                    this.poskoList[poskoIndex].current = currentCapacity + peopleCount;
+
+                    this.selectedReport.status = 'processed';
+                    this.selectedReport.deliveryStatus = deliveryStatus;
+                    this.selectedReport.processedAt = new Date().toISOString();
+                    this.selectedReport.processedBy = this.profile.name;
+                    this.selectedReport.assignedPosko = this.poskoList[poskoIndex].name;
+                    
+                    const reportIdx = this.allReports.findIndex(r => r.id === this.selectedReport.id);
+                    if (reportIdx !== -1) {
+                        this.allReports[reportIdx] = JSON.parse(JSON.stringify(this.selectedReport));
+                    }
+                    
+                    const userId = this.selectedReport.userId;
+                    if (userId) {
+                        localStorage.setItem(`siaga_sos_report_${userId}`, JSON.stringify(this.selectedReport));
+                        localStorage.setItem(`siaga_assigned_posko_id_${userId}`, this.selectedPoskoId);
+                        localStorage.setItem(`siaga_workflow_idx_${userId}`, '5');
+                        localStorage.setItem(`siaga_appMode_${userId}`, 'SIAGA');
+                        localStorage.setItem(`siaga_last_update_${userId}`, new Date().toLocaleTimeString('id-ID'));
+                        localStorage.setItem(`siaga_incoming_logistics_${userId}`, JSON.stringify(deliveryStatus));
+                        
+                        const newNeeds = deliveryStatus.map(d => ({ name: d.name, qty: d.qty }));
+                        localStorage.setItem(`siaga_victim_needs_${userId}`, JSON.stringify(newNeeds));
+                    }
+                    
+                    this.showToast('Berhasil', 'Evakuasi berhasil diproses', 'success');
+                    this.showReportDetail = false;
+                    this.updateMapMarkers();
+                    this.saveAllData();
+                },
+                
+                updateDeliveryStatus(index, newStatus) {
+                    if (!this.selectedReport || !this.selectedReport.deliveryStatus || !this.selectedReport.deliveryStatus[index]) return;
+                    
+                    this.selectedReport.deliveryStatus[index].status = newStatus;
+                    
+                    const reportIdx = this.allReports.findIndex(r => r.id === this.selectedReport.id);
+                    if (reportIdx !== -1) {
+                        this.allReports[reportIdx] = JSON.parse(JSON.stringify(this.selectedReport));
+                    }
+                    
+                    const userId = this.selectedReport.userId;
+                    if (userId) {
+                        localStorage.setItem(`siaga_sos_report_${userId}`, JSON.stringify(this.selectedReport));
+                        localStorage.setItem(`siaga_incoming_logistics_${userId}`, JSON.stringify(this.selectedReport.deliveryStatus));
+                    }
+                    
+                    this.saveAllData();
+                    this.showToast('Terkirim', 'Status logistik diupdate ke korban', 'success');
+                },
+
+                rejectReport() {
+                    if (!confirm('Tolak laporan ini? Tindakan ini tidak dapat dibatalkan.')) return;
+                    
+                    this.selectedReport.status = 'rejected';
+                    
+                    const reportIdx = this.allReports.findIndex(r => r.id === this.selectedReport.id);
+                    if (reportIdx !== -1) {
+                        this.allReports[reportIdx] = JSON.parse(JSON.stringify(this.selectedReport));
+                    }
+                    
+                    const userId = this.selectedReport.userId;
+                    if (userId) {
+                        localStorage.setItem(`siaga_sos_report_${userId}`, JSON.stringify(this.selectedReport));
+                        localStorage.setItem(`siaga_appMode_${userId}`, 'SIAGA');
+                    }
+                    
+                    this.showToast('Ditolak', 'Laporan ditolak', 'info');
+                    this.showReportDetail = false;
+                    this.saveAllData();
+                },
+
+                // === PANDUAN CRUD ===
+                openPanduanForm() {
+                    this.panduanForm = { id: null, title: '', icon: '📘', content: '' };
+                    this.isEditingPanduan = false;
+                    this.showPanduanForm = true;
+                },
+
+                viewPanduan(panduan) {
+                    this.selectedPanduan = panduan;
+                    this.showPanduanView = true;
+                },
+
+                editPanduan(panduan) {
+                    this.panduanForm = { ...panduan };
+                    this.isEditingPanduan = true;
+                    this.showPanduanForm = true;
+                },
+
+                savePanduan() {
+                    if (!this.panduanForm.title || !this.panduanForm.content) {
+                        this.showToast('Error', 'Lengkapi judul dan konten', 'error');
+                        return;
+                    }
+
+                    if (this.isEditingPanduan) {
+                        const idx = this.panduanList.findIndex(p => p.id === this.panduanForm.id);
+                        if (idx !== -1) {
+                            this.panduanList[idx] = { 
+                                ...this.panduanForm, 
+                                createdAt: this.panduanList[idx].createdAt 
+                            };
+                        }
+                    } else {
+                        this.panduanList.push({
+                            ...this.panduanForm,
+                            id: Date.now(),
+                            createdAt: new Date().toLocaleDateString('id-ID')
+                        });
+                    }
+
+                    this.showPanduanForm = false;
+                    this.showToast('Tersimpan', 'Panduan berhasil disimpan', 'success');
+                    this.saveAllData();
+                },
+
+                deletePanduan(id) {
+                    if (!confirm('Hapus panduan ini?')) return;
+                    this.panduanList = this.panduanList.filter(p => p.id !== id);
+                    this.showToast('Terhapus', 'Panduan dihapus', 'success');
+                    this.saveAllData();
+                },
+
+                broadcastPanduanToAll(panduan) {
+                    if (!panduan) return;
+                    
+                    const users = JSON.parse(localStorage.getItem('siaga_users') || '[]');
+                    if (users.length === 0) {
+                        this.showToast('Info', 'Tidak ada korban terdaftar', 'warning');
+                        return;
+                    }
+
+                    let sentCount = 0;
+                    users.forEach(user => {
+                        localStorage.setItem(`siaga_safety_instruction_${user.id}`, panduan.content);
+                        
+                        let victimPanduanList = JSON.parse(localStorage.getItem(`siaga_panduan_list_${user.id}`) || '[]');
+                        if (!victimPanduanList.find(p => p.id === panduan.id)) {
+                            victimPanduanList.push(panduan);
+                            localStorage.setItem(`siaga_panduan_list_${user.id}`, JSON.stringify(victimPanduanList));
+                        }
+                        sentCount++;
+                    });
+
+                    this.showToast('Terkirim', `Panduan dikirim ke ${sentCount} korban`, 'success');
+                    this.showPanduanView = false;
+                },
+
+                // === LOGISTIC CRUD ===
+                openLogisticForm() {
+                    this.logisticForm = { id: null, name: '', icon: '📦', stock: 0, description: '' };
+                    this.isEditingLogistic = false;
+                    this.showLogisticForm = true;
+                },
+
+                editLogistic(item) {
+                    this.logisticForm = { ...item };
+                    this.isEditingLogistic = true;
+                    this.showLogisticForm = true;
+                },
+
+                saveLogistic() {
+                    if (!this.logisticForm.name) {
+                        this.showToast('Error', 'Isi nama barang', 'error');
+                        return;
+                    }
+
+                    const stock = Math.max(0, parseInt(this.logisticForm.stock) || 0);
+
+                    if (this.isEditingLogistic) {
+                        const idx = this.logistics.findIndex(l => l.id === this.logisticForm.id);
+                        if (idx !== -1) {
+                            this.logistics[idx] = { ...this.logisticForm, stock };
+                        }
+                    } else {
+                        this.logistics.push({
+                            ...this.logisticForm,
+                            id: Date.now(),
+                            stock
+                        });
+                    }
+
+                    this.showLogisticForm = false;
+                    this.showToast('Tersimpan', 'Logistik berhasil disimpan', 'success');
+                    this.saveAllData();
+                },
+
+                deleteLogistic(id) {
+                    if (!confirm('Hapus item ini?')) return;
+                    this.logistics = this.logistics.filter(l => l.id !== id);
+                    this.showToast('Terhapus', 'Item dihapus', 'success');
+                    this.saveAllData();
+                },
+
+                adjustStock(id, amount) {
+                    const idx = this.logistics.findIndex(l => l.id === id);
+                    if (idx !== -1) {
+                        const newStock = Math.max(0, (parseInt(this.logistics[idx].stock) || 0) + amount);
+                        this.logistics[idx].stock = newStock;
+                        this.saveAllData();
+                    }
+                },
+
+                // === POSKO CRUD ===
+                openPoskoForm() {
+                    this.poskoForm = { id: null, name: '', address: '', phone: '', capacity: 100, current: 0 };
+                    this.isEditingPosko = false;
+                    this.showPoskoForm = true;
+                },
+
+                editPosko(item) {
+                    this.poskoForm = { ...item, phone: item.phone || '' };
+                    this.isEditingPosko = true;
+                    this.showPoskoForm = true;
+                },
+
+                savePosko() {
+                    if (!this.poskoForm.name || !this.poskoForm.address) {
+                        this.showToast('Error', 'Isi nama dan alamat posko', 'error');
+                        return;
+                    }
+
+                    const capacity = Math.max(1, parseInt(this.poskoForm.capacity) || 1);
+                    const current = Math.max(0, Math.min(parseInt(this.poskoForm.current) || 0, capacity));
+
+                    if (this.isEditingPosko) {
+                        const idx = this.poskoList.findIndex(p => p.id === this.poskoForm.id);
+                        if (idx !== -1) {
+                            this.poskoList[idx] = { 
+                                ...this.poskoForm, 
+                                capacity, 
+                                current,
+                                phone: this.poskoForm.phone || ''
+                            };
+                        }
+                    } else {
+                        this.poskoList.push({
+                            ...this.poskoForm,
+                            id: Date.now(),
+                            capacity,
+                            current: 0,
+                            phone: this.poskoForm.phone || ''
+                        });
+                    }
+
+                    this.showPoskoForm = false;
+                    this.showToast('Tersimpan', 'Posko berhasil disimpan', 'success');
+                    this.saveAllData();
+                },
+
+                deletePosko(id) {
+                    const posko = this.poskoList.find(p => p.id === id);
+                    if (posko && posko.current > 0) {
+                        this.showToast('Error', 'Tidak dapat menghapus posko yang masih memiliki pengungsi', 'error');
+                        return;
+                    }
+                    
+                    if (!confirm('Hapus posko ini?')) return;
+                    this.poskoList = this.poskoList.filter(p => p.id !== id);
+                    this.showToast('Terhapus', 'Posko dihapus', 'success');
+                    this.saveAllData();
+                },
+
+                // === HELPERS ===
+                formatPhone(phone) {
+                    if (!phone) return '';
+                    let p = phone.replace(/\D/g, '');
+                    if (p.startsWith('0')) p = '62' + p.substring(1);
+                    return p;
+                },
+
+                openMaps(coords) {
+                    if (!coords) return;
+                    const [lat, lng] = coords.split(',').map(c => c.trim());
+                    window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank');
+                },
+
+                exportReports() {
+                    const now = new Date();
+                    const exportDate = this.formatDateFull(now);
+                    const exportTime = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                    
+                    let csv = 'LAPORAN DATA EVAKUASI BENCANA\n';
+                    csv += 'SIAGATEPAT\n';
+                    csv += '\n';
+                    csv += `Tanggal Export,${exportDate}\n`;
+                    csv += `Waktu Export,${exportTime} WIB\n`;
+                    csv += `Petugas,${this.profile.name}\n`;
+                    csv += '\n';
+                    csv += 'No,Tanggal,Waktu,Nama Pelapor,No. WhatsApp,Jenis Bencana,Jumlah Orang,Status,Posko\n';
+                    
+                    this.allReports.forEach((r, index) => {
+                        const statusText = r.status === 'pending' ? 'Menunggu' : r.status === 'processed' ? 'Selesai' : 'Ditolak';
+                        const escapeCSV = (str) => {
+                            if (!str) return '-';
+                            str = String(str);
+                            if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+                                return '"' + str.replace(/"/g, '""') + '"';
+                            }
+                            return str;
+                        };
+                        
+                        csv += `${index + 1},`;
+                        csv += `${escapeCSV(this.formatDateFull(r.date))},`;
+                        csv += `${escapeCSV(r.time)},`;
+                        csv += `${escapeCSV(r.reporterName)},`;
+                        csv += `${escapeCSV(r.reporterPhone)},`;
+                        csv += `${escapeCSV(r.disasterType)},`;
+                        csv += `${r.peopleCount},`;
+                        csv += `${escapeCSV(statusText)},`;
+                        csv += `${escapeCSV(r.assignedPosko || '-')}\n`;
+                    });
+                    
+                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                    const link = document.createElement('a');
+                    const url = URL.createObjectURL(blob);
+                    const filename = `Laporan_Evakuasi_${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.csv`;
+                    
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', filename);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                    
+                    this.showToast('Berhasil', 'Data berhasil diekspor ke CSV', 'success');
+                }
+            };
+        }
+    </script>
+</body>
+</html>
